@@ -10,7 +10,7 @@
     --accent-soft:#fff1e3;
     --green:#2e9e5b;
     --amber:#e6a700;
-    --red:#d9534f;
+    --red:#d9534f; /* kept for delete buttons only, never for nutrient levels */
     --ink:#1d2129;
     --muted:#6b7280;
     --line:#e5e7eb;
@@ -61,7 +61,6 @@
   .kcalrow .of{color:var(--muted)}
   .pbar{height:10px;background:#eee;border-radius:99px;overflow:hidden;margin:4px 0 14px}
   .pbar>div{height:100%;border-radius:99px;background:var(--green);transition:width .25s}
-  .pbar>div.over{background:var(--red)}
   .mrow{display:grid;grid-template-columns:86px 1fr 118px;gap:10px;align-items:center;margin-bottom:10px;font-size:13.5px}
   .mrow .vals{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
   .microgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px}
@@ -71,7 +70,7 @@
   .micro .top .pct{font-weight:700;font-variant-numeric:tabular-nums}
   .micro .amt{color:var(--muted);font-variant-numeric:tabular-nums}
   .micro .pbar{height:7px;margin:0}
-  .pct.good{color:var(--green)} .pct.mid{color:var(--amber)} .pct.low{color:var(--muted)} .pct.over{color:var(--red)}
+  .pct.good{color:var(--green)} .pct.mid{color:var(--amber)} .pct.low{color:var(--muted)}
   /* settings */
   details summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--accent)}
   .targets{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
@@ -139,8 +138,12 @@
   </section>
 </main>
 <footer>
-  OptimalFood keeps every entry in this browser's local storage only. No account, no server, nothing leaves your device.
-  Nutrient values are per 100 g, based on standard reference data.
+  Nutrient values are approximate reference estimates per 100 g, compiled from public nutrition
+  references (USDA-style averages); brands and preparation vary, so check your food's own label.
+  A 0 means none listed in this starter data, not a lab-measured zero.
+  Daily targets are editable examples, not personal nutrition advice.
+  Entries are stored unencrypted in this browser's local storage on this device.
+  The app makes no network requests.
 </footer>
 <script>
 "use strict";
@@ -245,7 +248,9 @@ function totals(){
   }
   return t;
 }
-function pctClass(p){ if(p>=100) return "over"; if(p>=67) return "good"; if(p>=33) return "mid"; return "low"; }
+// Reaching or passing a target is met, not a warning. There is deliberately
+// no red "over" state: crossing an intake target is not an upper limit.
+function pctClass(p){ if(p>=67) return "good"; if(p>=33) return "mid"; return "low"; }
 function round1(v){ return v>=100 ? Math.round(v) : Math.round(v*10)/10; }
 
 // ---------- rendering ----------
@@ -275,7 +280,6 @@ function render(){
   document.getElementById("kcalTarget").textContent = kcalT;
   const kb = document.getElementById("kcalBar");
   kb.style.width = Math.min(100,kcalPct)+"%";
-  kb.className = t.kcal > kcalT*1.1 ? "over" : "";
   // macros
   const mr = document.getElementById("macroRows");
   mr.innerHTML = "";
@@ -285,7 +289,7 @@ function render(){
     const row = document.createElement("div");
     row.className = "mrow";
     row.innerHTML = `<span>${n.label}</span>
-      <div class="pbar" style="margin:0"><div style="width:${Math.min(100,pct)}%" class="${t[key]>targets[key]*1.1?'over':''}"></div></div>
+      <div class="pbar" style="margin:0"><div style="width:${Math.min(100,pct)}%"></div></div>
       <span class="vals">${round1(t[key])} / ${targets[key]} ${n.unit} · ${pct}%</span>`;
     mr.appendChild(row);
   }
@@ -298,7 +302,7 @@ function render(){
     const el = document.createElement("div");
     el.className = "micro";
     el.innerHTML = `<div class="top"><span>${n.label}</span><span class="pct ${pctClass(pct)}">${pct}%</span></div>
-      <div class="pbar"><div style="width:${Math.min(100,pct)}%" class="${t[key]>targets[key]*1.15?'over':''}"></div></div>
+      <div class="pbar"><div style="width:${Math.min(100,pct)}%"></div></div>
       <div class="amt">${round1(t[key])} / ${targets[key]} ${n.unit}</div>`;
     mg.appendChild(el);
   }
