@@ -1,149 +1,166 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en-GB">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>OptimalFood</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>OptimalFood | Food diary</title>
 <style>
-  :root{
-    --accent:#f07000;
-    --accent-soft:#fff1e3;
-    --green:#2e9e5b;
-    --amber:#e6a700;
-    --red:#d9534f; /* kept for delete buttons only, never for nutrient levels */
-    --ink:#1d2129;
-    --muted:#6b7280;
-    --line:#e5e7eb;
-    --bg:#f7f7f5;
-    --card:#ffffff;
+  :root {
+    --bg: #f7f6f1; --paper: #fff; --ink: #22231e; --muted: #585b50;
+    --edge: #dddcd2; --track: #eeede6; --accent: #9b3a05; --soft: #fff1e4;
+    --green: #286049; --error: #9d2822; --radius: 16px;
   }
-  *{box-sizing:border-box;margin:0;padding:0}
-  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45}
-  header{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
-  .bar{max-width:1040px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-  .logo{font-weight:800;font-size:20px;letter-spacing:-.02em}
-  .logo span{color:var(--accent)}
-  .daynav{margin-left:auto;display:flex;align-items:center;gap:8px}
-  .daynav button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;cursor:pointer;font-size:14px}
-  .daynav button:hover{border-color:var(--accent);color:var(--accent)}
-  #dayLabel{font-weight:600;min-width:150px;text-align:center}
-  main{max-width:1040px;margin:0 auto;padding:20px 16px 60px;display:grid;grid-template-columns:1.15fr 1fr;gap:20px}
-  @media(max-width:860px){main{grid-template-columns:1fr}}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:20px}
-  h2{font-size:16px;margin-bottom:12px}
-  h2 .hint{font-weight:400;color:var(--muted);font-size:12.5px;margin-left:6px}
-  /* search */
-  .searchwrap{position:relative}
-  #foodSearch{width:100%;padding:11px 14px;border:1px solid var(--line);border-radius:10px;font-size:15px;outline:none}
-  #foodSearch:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
-  #results{position:absolute;left:0;right:0;top:calc(100% + 4px);background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.10);max-height:300px;overflow:auto;display:none;z-index:30}
-  #results.open{display:block}
-  .hit{padding:9px 14px;cursor:pointer;display:flex;justify-content:space-between;gap:10px}
-  .hit:hover,.hit.active{background:var(--accent-soft)}
-  .hit small{color:var(--muted)}
-  .adder{display:flex;gap:8px;margin-top:10px;align-items:center}
-  .adder input{width:110px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px}
-  .adder .chosen{flex:1;color:var(--muted);font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  button.primary{background:var(--accent);color:#fff;border:none;border-radius:9px;padding:9px 16px;font-size:14px;font-weight:600;cursor:pointer}
-  button.primary:disabled{opacity:.45;cursor:default}
-  /* diary */
-  table{width:100%;border-collapse:collapse}
-  th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);font-size:14px}
-  th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
-  td.num,th.num{text-align:right}
-  .del{border:none;background:none;color:var(--muted);cursor:pointer;font-size:15px;padding:2px 6px;border-radius:6px}
-  .del:hover{color:var(--red);background:#fdecec}
-  .empty{color:var(--muted);text-align:center;padding:22px 0;font-size:14px}
-  .linklike{border:none;background:none;color:var(--red);cursor:pointer;font-size:12.5px}
-  /* summary */
-  .kcalrow{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}
-  .kcalrow .big{font-size:30px;font-weight:800;letter-spacing:-.02em}
-  .kcalrow .of{color:var(--muted)}
-  .pbar{height:10px;background:#eee;border-radius:99px;overflow:hidden;margin:4px 0 14px}
-  .pbar>div{height:100%;border-radius:99px;background:var(--green);transition:width .25s}
-  .mrow{display:grid;grid-template-columns:86px 1fr 118px;gap:10px;align-items:center;margin-bottom:10px;font-size:13.5px}
-  .mrow .vals{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
-  .microgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px}
-  @media(max-width:480px){.microgrid{grid-template-columns:1fr}}
-  .micro{font-size:13px}
-  .micro .top{display:flex;justify-content:space-between;margin-bottom:3px}
-  .micro .top .pct{font-weight:700;font-variant-numeric:tabular-nums}
-  .micro .amt{color:var(--muted);font-variant-numeric:tabular-nums}
-  .micro .pbar{height:7px;margin:0}
-  .pct.good{color:var(--green)} .pct.mid{color:var(--amber)} .pct.low{color:var(--muted)}
-  /* settings */
-  details summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--accent)}
-  .targets{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
-  .targets label{font-size:12px;color:var(--muted);display:block}
-  .targets input{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:7px;font-size:13.5px;margin-top:2px}
-  footer{max-width:1040px;margin:0 auto;padding:0 16px 40px;color:var(--muted);font-size:12.5px}
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 1rem/1.5 system-ui, sans-serif; background: var(--bg); color: var(--ink); }
+  [hidden] { display: none !important; }
+  header { background: var(--paper); border-bottom: 1px solid var(--edge); }
+  .top, main, footer { max-width: 1050px; margin: auto; }
+  .top { display: flex; justify-content: space-between; gap: 16px; align-items: center; padding: 15px 20px; }
+  h1, h2, p { margin: 0; }
+  h1 { font-size: 1.35rem; letter-spacing: -.05em; }
+  h1 span { color: var(--accent); }
+  h2 { font-size: 1.15rem; letter-spacing: -.02em; }
+  .muted, small { color: var(--muted); }
+  .meta { color: var(--muted); font-size: .84rem; }
+  main { padding: 24px 20px 12px; }
+  .day-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+  .day-controls { display: flex; gap: 6px; align-items: center; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .stack { display: grid; gap: 16px; min-width: 0; }
+  .card { background: var(--paper); border: 1px solid var(--edge); border-radius: var(--radius); padding: 18px; min-width: 0; }
+  .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  label { display: block; font-weight: 620; font-size: .875rem; }
+  input, button { font: inherit; }
+  input { width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid var(--edge); border-radius: 8px; color: inherit; background: var(--paper); }
+  label input { display: block; margin-top: 4px; }
+  input, button, summary { min-height: 44px; }
+  button { border: 1px solid var(--edge); border-radius: 8px; background: var(--paper); color: var(--ink); padding: 7px 12px; cursor: pointer; }
+  button:hover { background: var(--bg); }
+  button.primary { border-color: var(--accent); background: var(--accent); color: var(--paper); font-weight: 680; }
+  button.primary:hover { filter: brightness(.9); }
+  button:disabled { cursor: default; }
+  button.primary:disabled { border-color: var(--edge); background: var(--track); color: var(--muted); }
+  button.icon { min-width: 44px; font-size: 1.12rem; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .search-wrap { position: relative; }
+  .results:not([hidden]) { display: grid; position: absolute; z-index: 2; overflow: auto; max-height: 248px; top: 100%; left: 0; right: 0; margin-top: 4px; border: 1px solid var(--edge); border-radius: 8px; background: var(--paper); box-shadow: 0 8px 20px #22231e1a; }
+  .results button { text-align: left; border: 0; border-radius: 0; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .results button:focus-visible { outline-offset: -2px; background: var(--soft); }
+  .results p { padding: 10px; }
+  .food-form { display: grid; grid-template-columns: minmax(0, 1fr) 92px auto; gap: 8px; align-items: end; }
+  .manual { margin-top: 10px; }
+  summary { display: list-item; cursor: pointer; padding: 10px 0; color: var(--accent); font-weight: 650; }
+  .manual form, .target-form { display: grid; gap: 10px; }
+  .inputs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .actions { display: flex; gap: 10px; align-items: center; }
+  .notice { margin-bottom: 12px; border: 1px solid var(--error); color: var(--error); background: var(--paper); border-radius: 8px; padding: 10px 12px; }
+  .status { font-size: .85rem; min-height: 1.35em; color: var(--green); margin-top: 8px; }
+  .entries { padding: 0; margin: 0; list-style: none; }
+  .entries li { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid var(--edge); padding: 7px 0; }
+  .entry-name { display: block; overflow-wrap: anywhere; }
+  .entry-details { color: var(--muted); font-size: .86rem; }
+  .remove { flex: 0 0 auto; }
+  .empty { padding: 13px 0 3px; }
+  .clear { margin-top: 10px; color: var(--error); }
+  .total { font-size: 2.15rem; font-weight: 760; letter-spacing: -.055em; margin-bottom: 2px; }
+  .total small { font-size: .9rem; font-weight: 500; letter-spacing: normal; }
+  progress { width: 100%; height: 9px; display: block; border: 0; border-radius: 99px; overflow: hidden; appearance: none; background: var(--track); }
+  progress::-webkit-progress-bar { background: var(--track); }
+  progress::-webkit-progress-value { background: var(--green); }
+  progress::-moz-progress-bar { background: var(--green); }
+  .nutrients { display: grid; gap: 9px; margin-top: 14px; }
+  .nutrient { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 4px 8px; font-size: .88rem; }
+  .nutrient progress { grid-column: 1 / -1; height: 5px; }
+  .nutrient small { font-variant-numeric: tabular-nums; }
+  .extra { margin-top: 14px; border-top: 1px solid var(--edge); }
+  footer { padding: 8px 20px 30px; }
+  footer p + p { margin-top: 4px; }
+  @media (max-width: 730px) { .layout { grid-template-columns: 1fr; } }
+  @media (max-width: 430px) {
+    .top, main, footer { padding-inline: 12px; }
+    main { padding-top: 14px; }
+    .card { padding: 14px; }
+    .food-form { grid-template-columns: minmax(0, 1fr) auto; }
+    .search-wrap { grid-column: 1 / -1; }
+  }
 </style>
 </head>
 <body>
-<header>
-  <div class="bar">
-    <div class="logo">Optimal<span>Food</span></div>
-    <div class="daynav">
-      <button id="prevDay" title="Previous day">‹</button>
-      <div id="dayLabel"></div>
-      <button id="nextDay" title="Next day">›</button>
-      <button id="todayBtn">Today</button>
-    </div>
-  </div>
-</header>
+<header><div class="top"><h1>Optimal<span>Food</span></h1><span class="meta">Local food diary</span></div></header>
 <main>
-  <section>
-    <div class="card">
-      <h2>Add food</h2>
-      <div class="searchwrap">
-        <input id="foodSearch" type="text" placeholder="Search foods, e.g. oats, salmon, lentils…" autocomplete="off">
-        <div id="results"></div>
-      </div>
-      <div class="adder">
-        <input id="grams" type="number" min="1" step="1" value="100" aria-label="Amount in grams">
-        <span style="color:var(--muted);font-size:13px">g of</span>
-        <span class="chosen" id="chosenLabel">nothing selected</span>
-        <button class="primary" id="addBtn" disabled>Add</button>
-      </div>
+  <div class="day-nav">
+    <h2 id="dayLabel"></h2>
+    <nav class="day-controls" aria-label="Diary date">
+      <button class="icon" id="prevDay" aria-label="Previous day">‹</button>
+      <button id="todayBtn">Today</button>
+      <button class="icon" id="nextDay" aria-label="Next day">›</button>
+    </nav>
+  </div>
+  <p class="notice" id="storageNotice" role="alert" hidden></p>
+  <div class="layout">
+    <div class="stack">
+      <section class="card" aria-labelledby="addHeading">
+        <div class="card-head"><h2 id="addHeading">Log food</h2></div>
+        <form id="foodForm" class="food-form">
+          <div class="search-wrap" id="searchWrap">
+            <label for="foodSearch">Search foods</label>
+            <input id="foodSearch" type="search" placeholder="Try oats or banana" autocomplete="off" aria-controls="results">
+            <div id="results" class="results" aria-label="Food matches" hidden></div>
+          </div>
+          <label>Grams<input id="grams" type="number" inputmode="decimal" min="0.1" max="100000" step="any" value="100" required></label>
+          <button class="primary" id="addBtn" disabled>Add food</button>
+        </form>
+        <details class="manual" id="manualBox">
+          <summary>Food not listed? Use its label</summary>
+          <form id="manualForm">
+            <label>Food name<input name="food" type="text" required maxlength="80" placeholder="e.g. Vanilla yoghurt"></label>
+            <label>Grams eaten<input name="grams" type="number" inputmode="decimal" min="0.1" max="100000" step="any" value="100" required></label>
+            <p class="meta">Enter values per 100 g, as shown on the label. Only energy is required.</p>
+            <div class="inputs">
+              <label>Energy (kcal)<input name="kcal" type="number" inputmode="decimal" min="0" max="1000" step="any" required></label>
+              <label>Protein (g)<input name="p" type="number" inputmode="decimal" min="0" max="100" step="any"></label>
+              <label>Carbs (g)<input name="c" type="number" inputmode="decimal" min="0" max="100" step="any"></label>
+              <label>Fat (g)<input name="f" type="number" inputmode="decimal" min="0" max="100" step="any"></label>
+              <label>Fibre (g)<input name="fib" type="number" inputmode="decimal" min="0" max="100" step="any"></label>
+            </div>
+            <div class="actions"><button class="primary">Add label entry</button></div>
+          </form>
+        </details>
+        <p class="status" id="diaryStatus" role="status"></p>
+      </section>
+      <section class="card" aria-labelledby="diaryHeading">
+        <div class="card-head"><h2 id="diaryHeading">Diary</h2><span class="meta" id="entryCount"></span></div>
+        <p class="empty muted" id="emptyDiary">Nothing logged for this day.</p>
+        <ul class="entries" id="diaryEntries"></ul>
+        <button class="clear" id="clearDay" hidden>Clear day</button>
+      </section>
     </div>
-    <div class="card">
-      <h2>Diary <span class="hint" id="entryCount"></span></h2>
-      <table id="diaryTable">
-        <thead><tr><th>Food</th><th class="num">Amount</th><th class="num">kcal</th><th class="num">Protein</th><th></th></tr></thead>
-        <tbody id="diaryBody"></tbody>
-      </table>
-      <div class="empty" id="emptyDiary">Nothing logged for this day yet.</div>
-      <div style="text-align:right;margin-top:8px"><button class="linklike" id="clearDay">Clear day</button></div>
-    </div>
-    <div class="card">
-      <details id="settingsBox">
-        <summary>Daily targets</summary>
-        <div class="targets" id="targetInputs"></div>
-        <div style="margin-top:12px"><button class="primary" id="saveTargets">Save targets</button></div>
+    <section class="card" aria-labelledby="totalsHeading">
+      <div class="card-head"><h2 id="totalsHeading">Daily totals</h2></div>
+      <p class="total"><span id="kcalNow">0</span> <small>/ <span id="kcalTarget"></span> kcal</small></p>
+      <progress id="kcalBar" aria-label="Energy against daily target"></progress>
+      <div id="macroRows" class="nutrients"></div>
+      <p class="meta" id="macroNote" hidden>Totals only include values available for each food.</p>
+      <details class="extra">
+        <summary>Vitamins and minerals</summary>
+        <p class="meta" id="microNote" hidden>Label entries don't include vitamins or minerals.</p>
+        <div id="microRows" class="nutrients"></div>
       </details>
-    </div>
-  </section>
-  <section>
-    <div class="card">
-      <h2>Energy</h2>
-      <div class="kcalrow"><span class="big" id="kcalNow">0</span><span class="of">/ <span id="kcalTarget"></span> kcal</span></div>
-      <div class="pbar"><div id="kcalBar" style="width:0%"></div></div>
-      <h2 style="margin-top:18px">Macronutrients</h2>
-      <div id="macroRows"></div>
-    </div>
-    <div class="card">
-      <h2>Micronutrients <span class="hint">% of daily target</span></h2>
-      <div class="microgrid" id="microGrid"></div>
-    </div>
-  </section>
+      <details class="extra" id="settingsBox">
+        <summary>Daily targets</summary>
+        <form class="target-form" id="targetForm">
+          <p class="meta">These are editable examples, not personal nutrition advice.</p>
+          <div class="inputs" id="targetInputs"></div>
+          <div class="actions"><button class="primary">Save targets</button><span class="status" id="targetStatus" role="status"></span></div>
+        </form>
+      </details>
+    </section>
+  </div>
 </main>
-<footer>
-  Nutrient values are approximate reference estimates per 100 g, compiled from public nutrition
-  references (USDA-style averages); brands and preparation vary, so check your food's own label.
-  A 0 means none listed in this starter data, not a lab-measured zero.
-  Daily targets are editable examples, not personal nutrition advice.
-  Entries are stored unencrypted in this browser's local storage on this device.
-  The app makes no network requests.
+<footer class="meta">
+  <p>Starter food values are approximate. A zero means none listed in the starter data, not necessarily none in the food.</p>
+  <p>Nothing is sent to a server. Entries are saved unencrypted in this browser only; clearing its site data can remove them.</p>
 </footer>
 <script>
 "use strict";
@@ -210,166 +227,255 @@ const NUTRIENTS = [
 const MACROS = ["p","c","f","fib"];
 const MICROS = ["vitc","vitd","ca","fe","mg","k","zn","b12","vita","fol"];
 
-// ---------- state ----------
-const store = {
-  get(key, fallback){ try{ const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }catch(e){ return fallback; } },
-  set(key, val){ localStorage.setItem(key, JSON.stringify(val)); }
-};
-let targets = store.get("of_targets", Object.fromEntries(NUTRIENTS.map(n=>[n.key,n.def])));
-let currentDate = todayStr();
+const $ = id => document.getElementById(id);
+const byName = new Map(FOODS.map(food => [food.n, food]));
+const fields = ["kcal", ...MACROS];
+const defaults = Object.fromEntries(NUTRIENTS.map(n => [n.key, n.def]));
+const number = new Intl.NumberFormat("en-GB", {maximumFractionDigits: 2});
+const format = value => number.format(value);
+const validNumber = (v, min, max) => Number.isFinite(v) && v >= min && v <= max;
+const diaryKey = () => "of_diary_" + toKey(currentDate);
+const storageNotice = $("storageNotice");
+let dateIssue = "", targetIssue = "", writeIssue = "";
+const storedTargets = read("of_targets", validTargets, defaults, msg => { targetIssue = msg; });
+let targets = {...defaults, ...storedTargets};
+let currentDate = new Date();
+let entries = [];
 let selectedFood = null;
 
-function todayStr(){ const d = new Date(); return toKey(d); }
-function toKey(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
-function dayEntries(){ return store.get("of_diary_"+currentDate, []); }
-function saveDay(entries){ store.set("of_diary_"+currentDate, entries); }
-
-function fmtDay(key){
-  const [y,m,d] = key.split("-").map(Number);
-  const dt = new Date(y, m-1, d);
-  const today = todayStr();
-  if(key === today) return "Today, " + dt.toLocaleDateString("en-GB",{day:"numeric",month:"short"});
-  return dt.toLocaleDateString("en-GB",{weekday:"short", day:"numeric", month:"short", year:"numeric"});
+function validTargets(data) {
+  return !!data && typeof data === "object" && !Array.isArray(data) && NUTRIENTS.every(({key}) =>
+    !Object.hasOwn(data, key) || validNumber(data[key], 0.000001, 1e9));
 }
-function shiftDay(delta){
-  const [y,m,d] = currentDate.split("-").map(Number);
-  const dt = new Date(y, m-1, d+delta);
-  currentDate = toKey(dt);
-  selectedFood = null; syncChosen();
+function validDiary(data) {
+  return Array.isArray(data) && data.every(e => e && typeof e.food === "string" && e.food.trim() &&
+    Number.isFinite(e.grams) && e.grams > 0 && (e.per100 === undefined || (
+      e.per100 && typeof e.per100 === "object" && validNumber(e.per100.kcal, 0, 1000) &&
+      MACROS.every(key => e.per100[key] === undefined || validNumber(e.per100[key], 0, 100)))));
+}
+function read(key, valid, fallback, onError) {
+  let raw;
+  try { raw = localStorage.getItem(key); }
+  catch { onError("Browser storage is unavailable. Changes can't be saved."); return fallback; }
+  if (raw === null) return fallback;
+  try {
+    const value = JSON.parse(raw);
+    if (valid(value)) return value;
+  } catch { /* Preserve unreadable data rather than replacing it. */ }
+  onError(key === "of_targets"
+    ? "Saved targets couldn't be read. Showing example targets without replacing the saved data."
+    : "This day's saved diary couldn't be read. It hasn't been overwritten.");
+  return fallback;
+}
+function notice() {
+  storageNotice.textContent = [...new Set([writeIssue, dateIssue, targetIssue].filter(Boolean))].join(" ");
+  storageNotice.hidden = !storageNotice.textContent;
+}
+function save(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); writeIssue = ""; notice(); return true; }
+  catch { writeIssue = "Couldn't save. Check this browser's storage permissions or available space, then try again."; notice(); return false; }
+}
+function saveEntries(next) {
+  if (dateIssue || !save(diaryKey(), next)) return false;
+  entries = next;
+  return true;
+}
+function toKey(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+function openDay(date) {
+  currentDate = date;
+  dateIssue = writeIssue = "";
+  entries = read(diaryKey(), validDiary, [], msg => { dateIssue = msg; });
+  $("foodForm").reset();
+  $("manualForm").reset();
+  hideResults();
+  setSelection(null);
+  $("diaryStatus").textContent = "";
   render();
 }
-function totals(){
-  const t = Object.fromEntries(NUTRIENTS.map(n=>[n.key,0]));
-  for(const e of dayEntries()){
-    const food = FOODS.find(f=>f.n===e.food);
-    if(!food) continue;
-    const f = e.grams/100;
-    for(const n of NUTRIENTS) t[n.key] += (food[n.key]||0)*f;
+function shiftDay(delta) {
+  openDay(new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate() + delta));
+}
+function profile(entry) { return entry.per100 || byName.get(entry.food); }
+function portion(entry, nutrient) {
+  const n = profile(entry)?.[nutrient];
+  return n === undefined ? null : n * (entry.grams / 100);
+}
+function setProgress(el, value, target) {
+  el.max = target;
+  el.value = Math.min(value, target);
+}
+function cell(tag, text, className) {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  if (className) el.className = className;
+  return el;
+}
+function renderNutrients(container, keys, totals, percent) {
+  container.replaceChildren(...keys.map(key => {
+    const {label, unit} = NUTRIENTS.find(n => n.key === key);
+    const row = cell("div", "", "nutrient");
+    const total = totals[key];
+    const pct = percent ? ` · ${format(Math.round(total / targets[key] * 100))}%` : "";
+    const bar = document.createElement("progress");
+    bar.setAttribute("aria-label", `${label} against daily target`);
+    setProgress(bar, total, targets[key]);
+    row.append(cell("span", label), cell("small", `${format(total)} / ${format(targets[key])} ${unit}${pct}`), bar);
+    return row;
+  }));
+}
+function render() {
+  notice();
+  const today = toKey(currentDate) === toKey(new Date());
+  const day = currentDate.toLocaleDateString("en-GB", {weekday: "short", day: "numeric", month: "short", year: "numeric"});
+  $("dayLabel").textContent = today ? `Today, ${day}` : day;
+  $("entryCount").textContent = entries.length ? `${entries.length} ${entries.length === 1 ? "entry" : "entries"}` : "";
+  $("emptyDiary").hidden = Boolean(entries.length) || Boolean(dateIssue);
+  $("clearDay").hidden = !entries.length;
+  $("diaryEntries").replaceChildren(...entries.map((entry, index) => {
+    const kcal = portion(entry, "kcal");
+    const row = document.createElement("li");
+    const info = document.createElement("div");
+    const exact = `${format(entry.grams)} g`;
+    const detail = kcal === null ? `${exact} · Nutrition unavailable` : `${exact} · ${format(Math.round(kcal))} kcal${entry.per100 ? " · Label" : ""}`;
+    info.append(cell("strong", entry.food, "entry-name"), cell("span", detail, "entry-details"));
+    const remove = cell("button", "×", "icon remove");
+    remove.setAttribute("aria-label", `Remove ${entry.food}, entry ${index + 1}`);
+    remove.onclick = () => {
+      if (!saveEntries(entries.filter((_, i) => index !== i))) return;
+      render();
+      ($("diaryEntries").querySelectorAll(".remove")[index] || $("diaryEntries").querySelector(".remove") || $("foodSearch")).focus();
+      $("diaryStatus").textContent = `Removed ${entry.food}.`;
+    };
+    row.append(info, remove);
+    return row;
+  }));
+  const totals = Object.fromEntries(NUTRIENTS.map(({key}) => [key, entries.reduce((sum, e) => sum + (portion(e, key) ?? 0), 0)]));
+  $("kcalNow").textContent = dateIssue ? "–" : format(Math.round(totals.kcal));
+  $("kcalTarget").textContent = format(targets.kcal);
+  $("kcalBar").hidden = Boolean(dateIssue);
+  $("macroRows").hidden = Boolean(dateIssue);
+  $("microRows").hidden = Boolean(dateIssue);
+  setProgress($("kcalBar"), totals.kcal, targets.kcal);
+  renderNutrients($("macroRows"), MACROS, totals, false);
+  renderNutrients($("microRows"), MICROS, totals, true);
+  $("macroNote").hidden = !entries.some(e => !profile(e) || MACROS.some(key => portion(e, key) === null));
+  $("microNote").hidden = !entries.some(e => !profile(e) || e.per100);
+  $("microNote").textContent = "Entries without vitamin and mineral data aren't included in these totals.";
+}
+
+const search = $("foodSearch"), results = $("results");
+function setSelection(food) {
+  selectedFood = food;
+  $("addBtn").disabled = !food || Boolean(dateIssue);
+}
+function hideResults() { results.hidden = true; }
+function choose(food) {
+  search.value = food.n;
+  setSelection(food);
+  hideResults();
+  $("grams").focus();
+  $("grams").select();
+}
+function showResults() {
+  const words = search.value.trim().toLowerCase().split(/\s+/);
+  const matches = FOODS.filter(f => words.every(word => f.n.toLowerCase().includes(word)));
+  results.replaceChildren(...matches.map(food => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.append(cell("span", food.n), cell("small", `${food.kcal} kcal / 100 g`));
+    button.onclick = () => choose(food);
+    return button;
+  }));
+  if (!matches.length) results.append(cell("p", "No match. You can use its label instead.", "meta"));
+  results.hidden = false;
+}
+search.addEventListener("input", () => { setSelection(null); showResults(); });
+search.addEventListener("click", showResults);
+search.addEventListener("keydown", event => {
+  if (event.key === "ArrowDown" || (event.key === "Enter" && !selectedFood)) {
+    event.preventDefault();
+    if (results.hidden) showResults();
+    const first = results.querySelector("button");
+    if (event.key === "Enter") first?.click(); else first?.focus();
   }
-  return t;
-}
-// Reaching or passing a target is met, not a warning. There is deliberately
-// no red "over" state: crossing an intake target is not an upper limit.
-function pctClass(p){ if(p>=67) return "good"; if(p>=33) return "mid"; return "low"; }
-function round1(v){ return v>=100 ? Math.round(v) : Math.round(v*10)/10; }
-
-// ---------- rendering ----------
-function render(){
-  document.getElementById("dayLabel").textContent = fmtDay(currentDate);
-  const entries = dayEntries();
-  const body = document.getElementById("diaryBody");
-  body.innerHTML = "";
-  document.getElementById("emptyDiary").style.display = entries.length ? "none" : "block";
-  document.getElementById("entryCount").textContent = entries.length ? entries.length + (entries.length===1?" item":" items") : "";
-  entries.forEach((e,i)=>{
-    const food = FOODS.find(f=>f.n===e.food) || {kcal:0,p:0};
-    const tr = document.createElement("tr");
-    tr.innerHTML = `<td>${e.food}</td>
-      <td class="num">${e.grams} g</td>
-      <td class="num">${Math.round(food.kcal*e.grams/100)}</td>
-      <td class="num">${round1(food.p*e.grams/100)} g</td>
-      <td class="num"><button class="del" data-i="${i}" title="Remove">✕</button></td>`;
-    body.appendChild(tr);
-  });
-  body.querySelectorAll(".del").forEach(b=>b.onclick=()=>{ const arr = dayEntries(); arr.splice(Number(b.dataset.i),1); saveDay(arr); render(); });
-
-  const t = totals();
-  // energy
-  const kcalT = targets.kcal, kcalPct = Math.round(t.kcal/kcalT*100);
-  document.getElementById("kcalNow").textContent = Math.round(t.kcal);
-  document.getElementById("kcalTarget").textContent = kcalT;
-  const kb = document.getElementById("kcalBar");
-  kb.style.width = Math.min(100,kcalPct)+"%";
-  // macros
-  const mr = document.getElementById("macroRows");
-  mr.innerHTML = "";
-  for(const key of MACROS){
-    const n = NUTRIENTS.find(x=>x.key===key);
-    const pct = Math.round(t[key]/targets[key]*100);
-    const row = document.createElement("div");
-    row.className = "mrow";
-    row.innerHTML = `<span>${n.label}</span>
-      <div class="pbar" style="margin:0"><div style="width:${Math.min(100,pct)}%"></div></div>
-      <span class="vals">${round1(t[key])} / ${targets[key]} ${n.unit} · ${pct}%</span>`;
-    mr.appendChild(row);
-  }
-  // micros
-  const mg = document.getElementById("microGrid");
-  mg.innerHTML = "";
-  for(const key of MICROS){
-    const n = NUTRIENTS.find(x=>x.key===key);
-    const pct = Math.round(t[key]/targets[key]*100);
-    const el = document.createElement("div");
-    el.className = "micro";
-    el.innerHTML = `<div class="top"><span>${n.label}</span><span class="pct ${pctClass(pct)}">${pct}%</span></div>
-      <div class="pbar"><div style="width:${Math.min(100,pct)}%"></div></div>
-      <div class="amt">${round1(t[key])} / ${targets[key]} ${n.unit}</div>`;
-    mg.appendChild(el);
-  }
-}
-
-// ---------- search ----------
-const searchEl = document.getElementById("foodSearch");
-const resultsEl = document.getElementById("results");
-function showResults(q){
-  const ql = q.trim().toLowerCase();
-  const hits = ql ? FOODS.filter(f=>f.n.toLowerCase().includes(ql)) : FOODS;
-  resultsEl.innerHTML = "";
-  hits.slice(0,12).forEach(f=>{
-    const div = document.createElement("div");
-    div.className = "hit";
-    div.innerHTML = `<span>${f.n}</span><small>${f.kcal} kcal / 100 g</small>`;
-    div.onclick = ()=>{ selectedFood = f; syncChosen(); resultsEl.classList.remove("open"); searchEl.value = f.n; };
-    resultsEl.appendChild(div);
-  });
-  if(hits.length===0){ resultsEl.innerHTML = '<div class="hit"><small>No matching food in the database yet.</small></div>'; }
-  resultsEl.classList.add("open");
-}
-function syncChosen(){
-  document.getElementById("chosenLabel").textContent = selectedFood ? selectedFood.n : "nothing selected";
-  document.getElementById("addBtn").disabled = !selectedFood;
-}
-searchEl.addEventListener("input", ()=>{ showResults(searchEl.value); });
-searchEl.addEventListener("focus", ()=>{ showResults(searchEl.value); });
-document.addEventListener("click", (e)=>{ if(!e.target.closest(".searchwrap")) resultsEl.classList.remove("open"); });
-
-document.getElementById("addBtn").onclick = ()=>{
-  if(!selectedFood) return;
-  const grams = Math.max(1, Math.round(Number(document.getElementById("grams").value)||0));
-  const arr = dayEntries();
-  arr.push({food:selectedFood.n, grams});
-  saveDay(arr);
-  selectedFood = null; searchEl.value = ""; document.getElementById("grams").value = 100;
-  syncChosen(); render();
-};
-document.getElementById("clearDay").onclick = ()=>{
-  if(dayEntries().length && confirm("Remove all entries for this day?")){ saveDay([]); render(); }
-};
-document.getElementById("prevDay").onclick = ()=>shiftDay(-1);
-document.getElementById("nextDay").onclick = ()=>shiftDay(1);
-document.getElementById("todayBtn").onclick = ()=>{ currentDate = todayStr(); render(); };
-
-// ---------- targets ----------
-function buildTargetInputs(){
-  const wrap = document.getElementById("targetInputs");
-  wrap.innerHTML = "";
-  for(const n of NUTRIENTS){
-    const lab = document.createElement("label");
-    lab.innerHTML = `${n.label} (${n.unit})<input type="number" min="0" step="any" data-key="${n.key}" value="${targets[n.key]}">`;
-    wrap.appendChild(lab);
-  }
-}
-document.getElementById("saveTargets").onclick = ()=>{
-  document.querySelectorAll("#targetInputs input").forEach(inp=>{
-    const v = Number(inp.value);
-    if(v>0) targets[inp.dataset.key] = v;
-  });
-  store.set("of_targets", targets);
+  if (event.key === "Escape") hideResults();
+});
+results.addEventListener("keydown", event => {
+  if (event.key === "Escape") { hideResults(); search.focus(); return; }
+  if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+  event.preventDefault();
+  const buttons = [...results.querySelectorAll("button")];
+  const index = buttons.indexOf(document.activeElement);
+  (buttons[index + (event.key === "ArrowDown" ? 1 : -1)] || search).focus();
+});
+$("searchWrap").addEventListener("focusout", event => {
+  if (!$("searchWrap").contains(event.relatedTarget)) hideResults();
+});
+document.addEventListener("click", event => {
+  if (!$("searchWrap").contains(event.target)) hideResults();
+});
+function log(entry) {
+  if (!saveEntries([...entries, entry])) return false;
   render();
+  $("diaryStatus").textContent = `Added ${format(entry.grams)} g of ${entry.food}.`;
+  return true;
+}
+$("foodForm").onsubmit = event => {
+  event.preventDefault();
+  const grams = $("grams").valueAsNumber;
+  if (!selectedFood || !validNumber(grams, 0.1, 100000)) return;
+  if (log({food: selectedFood.n, grams})) {
+    event.currentTarget.reset();
+    setSelection(null);
+    search.focus();
+  }
 };
+$("manualForm").onsubmit = event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const data = new FormData(form);
+  const food = data.get("food").trim();
+  const nameInput = form.elements.namedItem("food");
+  if (!food) { nameInput.setCustomValidity("Enter a food name."); nameInput.reportValidity(); return; }
+  const per100 = Object.fromEntries(fields.filter(key => data.get(key) !== "").map(key => [key, Number(data.get(key))]));
+  if (log({food, grams: Number(data.get("grams")), per100})) {
+    form.reset();
+    $("manualBox").open = false;
+    $("manualBox").querySelector("summary").focus();
+  }
+};
+$("manualForm").elements.namedItem("food").oninput = event => event.target.setCustomValidity("");
+$("clearDay").onclick = () => {
+  if (entries.length && confirm("Remove all entries for this day?") && saveEntries([])) {
+    render();
+    search.focus();
+    $("diaryStatus").textContent = "Cleared this day.";
+  }
+};
+$("prevDay").onclick = () => shiftDay(-1);
+$("nextDay").onclick = () => shiftDay(1);
+$("todayBtn").onclick = () => openDay(new Date());
 
-buildTargetInputs();
-render();
+$("targetInputs").replaceChildren(...NUTRIENTS.map(({key, label, unit}) => {
+  const wrap = cell("label", `${label} (${unit})`);
+  const input = document.createElement("input");
+  Object.assign(input, {name: key, type: "number", inputMode: "decimal", min: 0.000001, max: 1e9, step: "any", required: true, value: targets[key], disabled: Boolean(targetIssue)});
+  wrap.append(input);
+  return wrap;
+}));
+$("targetForm").querySelector("button").disabled = Boolean(targetIssue);
+$("targetForm").onsubmit = event => {
+  event.preventDefault();
+  const next = Object.fromEntries([...new FormData(event.currentTarget)].map(([k, v]) => [k, Number(v)]));
+  $("targetStatus").textContent = "";
+  if (targetIssue || !validTargets(next) || !save("of_targets", next)) return;
+  targets = next;
+  render();
+  $("targetStatus").textContent = "Saved.";
+};
+openDay(currentDate);
 </script>
 </body>
 </html>

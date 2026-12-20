@@ -1,38 +1,27 @@
 # OptimalFood
 
-A Cronometer-inspired nutrition tracker. Local-first: every entry is stored
-unencrypted in your own browser's local storage on the device you use. No
-account, no server; the app makes no network requests.
+A small, local-first food diary. Search for a food, enter how much you ate in grams, then see the day's calories and nutrients. No account, app server or network requests from the page.
 
 ## Run it
 
-Open `index.html` in any browser. That's it — no build, no install, no sign-in.
-
-Optional, if you prefer serving it locally:
+Download `index.html` and open it in a modern browser. No install or build is needed. If your browser blocks storage for local files, serve it on your own machine:
 
 ```sh
 python3 -m http.server 8000 --bind 127.0.0.1
-# then open http://localhost:8000 (loopback only, not reachable from the network)
 ```
 
-## What it does
+Then open `http://127.0.0.1:8000`. Use the same address (or the same file path when opening a file) each time: another address, browser profile or device may have a separate diary.
 
-- **Diary per day** — search ~38 common foods, enter grams, log the entry.
-  Navigate between days; each day is stored separately.
-- **Energy + macronutrients** — calories, protein, carbs, fat and fibre with
-  progress against daily targets.
-- **Micronutrients** — vitamin C, D, B12, A, folate, calcium, iron, magnesium,
-  potassium and zinc, shown as % of daily target, Cronometer-style.
-- **Editable daily targets** — open "Daily targets" to adjust any value.
+## Log a meal
 
-Nutrient values are approximate reference estimates per 100 g, compiled from
-public nutrition references (USDA-style averages); brands and preparation
-vary, so treat the built-in list as starter data and check your food's own
-label. A 0 means none listed in this starter data, not a lab-measured zero.
-Daily targets are editable examples, not personal nutrition advice.
+1. Search for a starter food, choose a result, enter grams and select **Add food**. Use the arrow keys to browse matches and Enter to choose one.
+2. If a food is missing, choose **Food not listed? Use its label**. Enter the grams eaten and the label's calories per 100 g. Protein, carbs, fat and fibre are optional. Label entries don't include vitamins or minerals.
+3. Review daily totals, move between dates, and remove entries as needed. Open **Daily targets** to adjust the sample targets.
 
-## Privacy
+For a quick check, 150 g of banana should show 134 kcal. Open the previous day to see a separate diary, return to today, and reload. The entry should still be there. Remove it when finished.
 
-The repository is private. The app runs fully offline in your browser and
-makes no network requests; entries sit unencrypted in `localStorage` in the
-browser profile on the device you use.
+Starter nutrient values are approximate per-100-g estimates, not brand-specific measurements. A zero means none listed, not necessarily none in the food. The sample targets aren't personal nutrition advice.
+
+## Privacy and storage
+
+The diary and targets are stored unencrypted in this browser using `localStorage`. The app keeps the previous diary and target storage keys. Clearing browser data can erase entries; there is no sync, account or backup.
