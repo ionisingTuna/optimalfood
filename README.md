@@ -2,6 +2,8 @@
 
 A small, local-first food diary. Search for a food, enter how much you ate in grams, then see the day's calories and nutrients. No account, app server or network requests from the page.
 
+![OptimalFood with a sample banana entry and daily nutrient totals](optimalfood-preview.png)
+
 ## Run it
 
 Download `index.html` and open it in a modern browser. No install or build is needed. If your browser blocks storage for local files, serve it on your own machine:
@@ -44,3 +46,16 @@ flowchart TD
     A --> C["Optional: serve on localhost with Python"]
     C --> D["Use the same local address each time"]
 ```
+## Edit the starter food catalog
+
+`catalog/foods.json` is the source for the starter foods built into `index.html`.
+The Rust tool checks the food names and per-100-g values, then generates only the
+marked catalog block. Rust is needed to edit the catalog, not to open the app.
+
+1. Edit `catalog/foods.json`. Keep existing food names stable: saved diary entries
+   use those names to look up nutrition. Keep the current units and document the
+   source of any new estimates.
+2. From the repo root, run `cargo run --locked --manifest-path catalog/Cargo.toml -- --write`.
+3. Commit both `catalog/foods.json` and the updated `index.html`. To check for
+   stale generated data without writing, use the same command with `--check`.
+   Run `cargo test --locked --manifest-path catalog/Cargo.toml` for the validator tests.
