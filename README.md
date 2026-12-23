@@ -25,3 +25,22 @@ Starter nutrient values are approximate per-100-g estimates, not brand-specific 
 ## Privacy and storage
 
 The diary and targets are stored unencrypted in this browser using `localStorage`. The app keeps the previous diary and target storage keys. Clearing browser data can erase entries; there is no sync, account or backup.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    A["index.html: food search and meal form"] --> B["Starter food list or your label values"]
+    B --> C["Calculate nutrients for the portion in grams"]
+    C --> D["Render diary and daily totals"]
+    D <-->|"Diary and targets"| E["Browser localStorage"]
+```
+
+## Local setup
+
+```mermaid
+flowchart TD
+    A["Download index.html"] --> B["Open in a modern browser"]
+    A --> C["Optional: serve on localhost with Python"]
+    C --> D["Use the same local address each time"]
+```
