@@ -1,5 +1,7 @@
 # OptimalFood
 
+https://github.com/user-attachments/assets/fa72cc62-bc39-4965-861c-f244ba9c01e3
+
 [Watch the 8 second promo](promo/promo.mp4)
 
 A small, local-first food diary. Search for a food, enter how much you ate in grams, then see the day's calories and nutrients. No account, app server or network requests from the page.
