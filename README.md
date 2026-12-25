@@ -30,7 +30,7 @@ Starter nutrient values are approximate per-100-g estimates, not brand-specific 
 
 ## Privacy and storage
 
-The diary and targets are stored unencrypted in this browser using `localStorage`. The app keeps the previous diary and target storage keys. Clearing browser data can erase entries; there is no sync, account or backup.
+The diary and targets are stored unencrypted in this browser using `localStorage`. The app keeps the previous diary and target storage keys. Clearing browser data can erase entries. Open **Back up or restore diary** to download a local JSON backup of every logged day and any saved daily targets. Restore fills missing days and targets without replacing existing ones. Backups are not encrypted, so keep them somewhere private. There is no sync or account.
 
 ## Architecture
 
