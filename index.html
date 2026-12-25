@@ -155,6 +155,17 @@
           <div class="actions"><button class="primary">Save targets</button><span class="status" id="targetStatus" role="status"></span></div>
         </form>
       </details>
+      <details class="extra">
+        <summary>Back up or restore diary</summary>
+        <p class="meta">The backup includes every logged day and your targets. It is an unencrypted JSON file. Keep it somewhere private.</p>
+        <div class="actions"><button type="button" id="backupExport">Download backup</button></div>
+        <form class="target-form" id="backupForm">
+          <p class="meta">Restore copies missing days and, if you have not set any, daily targets. It never replaces existing days or saved targets.</p>
+          <label>Backup file<input id="backupFile" type="file" accept=".json,application/json" required></label>
+          <div class="actions"><button type="submit" id="backupRestore">Restore missing data</button></div>
+        </form>
+        <p class="status" id="backupStatus" role="status"></p>
+      </details>
     </section>
   </div>
 </main>
@@ -236,10 +247,13 @@ const defaults = Object.fromEntries(NUTRIENTS.map(n => [n.key, n.def]));
 const number = new Intl.NumberFormat("en-GB", {maximumFractionDigits: 2});
 const format = value => number.format(value);
 const validNumber = (v, min, max) => Number.isFinite(v) && v >= min && v <= max;
-const diaryKey = () => "of_diary_" + toKey(currentDate);
+const diaryPrefix = "of_diary_";
+const targetsKey = "of_targets";
+const backupLimit = 5 * 1024 * 1024;
+const diaryKey = () => diaryPrefix + toKey(currentDate);
 const storageNotice = $("storageNotice");
 let dateIssue = "", targetIssue = "", writeIssue = "";
-const storedTargets = read("of_targets", validTargets, defaults, msg => { targetIssue = msg; });
+const storedTargets = read(targetsKey, validTargets, defaults, msg => { targetIssue = msg; });
 let targets = {...defaults, ...storedTargets};
 let currentDate = new Date();
 let entries = [];
@@ -248,6 +262,11 @@ let selectedFood = null;
 function validTargets(data) {
   return !!data && typeof data === "object" && !Array.isArray(data) && NUTRIENTS.every(({key}) =>
     !Object.hasOwn(data, key) || validNumber(data[key], 0.000001, 1e9));
+}
+function validDay(day) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+  const date = new Date(`${day}T12:00:00Z`);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === day;
 }
 function validDiary(data) {
   return Array.isArray(data) && data.every(e => e && typeof e.food === "string" && e.food.trim() &&
@@ -268,6 +287,28 @@ function read(key, valid, fallback, onError) {
     ? "Saved targets couldn't be read. Showing example targets without replacing the saved data."
     : "This day's saved diary couldn't be read. It hasn't been overwritten.");
   return fallback;
+}
+function readBackup() {
+  const days = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (!key?.startsWith(diaryPrefix)) continue;
+    const day = key.slice(diaryPrefix.length);
+    if (!validDay(day)) continue;
+    const entries = JSON.parse(localStorage.getItem(key));
+    if (!validDiary(entries)) throw new Error("Unreadable diary");
+    days[day] = entries;
+  }
+  const rawTargets = localStorage.getItem(targetsKey);
+  const saved = rawTargets === null ? null : JSON.parse(rawTargets);
+  if (rawTargets !== null && !validTargets(saved)) throw new Error("Unreadable targets");
+  return { format: "optimalfood-backup", version: 1, days, targets: saved };
+}
+function validateBackup(data) {
+  if (!data || data.format !== "optimalfood-backup" || data.version !== 1 ||
+      !data.days || typeof data.days !== "object" || Array.isArray(data.days) ||
+      !(data.targets === null || validTargets(data.targets))) return false;
+  return Object.entries(data.days).every(([day, entries]) => validDay(day) && validDiary(entries));
 }
 function notice() {
   storageNotice.textContent = [...new Set([writeIssue, dateIssue, targetIssue].filter(Boolean))].join(" ");
@@ -460,22 +501,92 @@ $("prevDay").onclick = () => shiftDay(-1);
 $("nextDay").onclick = () => shiftDay(1);
 $("todayBtn").onclick = () => openDay(new Date());
 
-$("targetInputs").replaceChildren(...NUTRIENTS.map(({key, label, unit}) => {
-  const wrap = cell("label", `${label} (${unit})`);
-  const input = document.createElement("input");
-  Object.assign(input, {name: key, type: "number", inputMode: "decimal", min: 0.000001, max: 1e9, step: "any", required: true, value: targets[key], disabled: Boolean(targetIssue)});
-  wrap.append(input);
-  return wrap;
-}));
-$("targetForm").querySelector("button").disabled = Boolean(targetIssue);
+function fillTargetInputs() {
+  $("targetInputs").replaceChildren(...NUTRIENTS.map(({key, label, unit}) => {
+    const wrap = cell("label", `${label} (${unit})`);
+    const input = document.createElement("input");
+    Object.assign(input, {name: key, type: "number", inputMode: "decimal", min: 0.000001, max: 1e9, step: "any", required: true, value: targets[key], disabled: Boolean(targetIssue)});
+    wrap.append(input);
+    return wrap;
+  }));
+  $("targetForm").querySelector("button").disabled = Boolean(targetIssue);
+}
+fillTargetInputs();
 $("targetForm").onsubmit = event => {
   event.preventDefault();
   const next = Object.fromEntries([...new FormData(event.currentTarget)].map(([k, v]) => [k, Number(v)]));
   $("targetStatus").textContent = "";
-  if (targetIssue || !validTargets(next) || !save("of_targets", next)) return;
+  if (targetIssue || !validTargets(next) || !save(targetsKey, next)) return;
   targets = next;
   render();
   $("targetStatus").textContent = "Saved.";
+};
+$("backupExport").onclick = () => {
+  const status = $("backupStatus");
+  try {
+    const blob = new Blob([JSON.stringify(readBackup())], {type: "application/json"});
+    if (blob.size > backupLimit) {
+      status.textContent = "This diary is too large for the backup format (5 MB limit). Nothing was changed.";
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `optimalfood-backup-${toKey(new Date())}.json`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    status.textContent = "Backup prepared for download.";
+  } catch {
+    status.textContent = "Couldn't prepare a complete backup. Check whether browser storage is available or the diary has unreadable data.";
+  }
+};
+$("backupForm").onsubmit = async event => {
+  event.preventDefault();
+  const status = $("backupStatus"), file = $("backupFile").files[0], button = $("backupRestore");
+  if (!file || button.disabled) return;
+  if (file.size > backupLimit) { status.textContent = "Choose a backup file of 5 MB or less."; return; }
+  button.disabled = true;
+  let restored = 0, skipped = 0, restoredTargets = false, skippedTargets = false;
+  try {
+    let data;
+    try { data = JSON.parse(await file.text()); }
+    catch { status.textContent = "This file isn't a readable OptimalFood backup. Nothing was changed."; return; }
+    if (!validateBackup(data)) {
+      status.textContent = "This file isn't a valid OptimalFood backup. Nothing was changed.";
+      return;
+    }
+    for (const [day, items] of Object.entries(data.days)) {
+      const key = diaryPrefix + day;
+      if (localStorage.getItem(key) !== null) { skipped++; continue; }
+      localStorage.setItem(key, JSON.stringify(items));
+      restored++;
+    }
+    if (data.targets !== null) {
+      if (localStorage.getItem(targetsKey) === null) {
+        localStorage.setItem(targetsKey, JSON.stringify(data.targets));
+        targets = {...defaults, ...data.targets};
+        targetIssue = "";
+        fillTargetInputs();
+        restoredTargets = true;
+      } else skippedTargets = true;
+    }
+    bookkeepRestore();
+    $("backupFile").value = "";
+    status.textContent = `Restored ${restored} ${restored === 1 ? "day" : "days"}. ${skipped} existing ${skipped === 1 ? "day was" : "days were"} kept.${restoredTargets ? " Daily targets restored." : skippedTargets ? " Existing targets kept." : ""}`;
+  } catch {
+    bookkeepRestore();
+    status.textContent = `Storage stopped the restore after ${restored} ${restored === 1 ? "day" : "days"}. Nothing existing was replaced. Free up space or reopen storage access, then try again.`;
+  } finally {
+    button.disabled = false;
+  }
+  function bookkeepRestore() {
+    if (!restored && !restoredTargets) return;
+    dateIssue = "";
+    entries = read(diaryKey(), validDiary, [], msg => { dateIssue = msg; });
+    render();
+  }
 };
 openDay(currentDate);
 </script>
